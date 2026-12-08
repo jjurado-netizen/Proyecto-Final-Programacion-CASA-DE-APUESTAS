@@ -268,7 +268,7 @@ int main(){
                                     cout << "Has seleccionado Ruleta." << endl;
 
                                     int apuesta;
-                                    cout<<"Monto de la apuesta; (Saldo: )"<< saldos[i]<< "):";
+                                    cout<<"Monto de la apuesta (Saldo: "<< saldos[i]<< "):";
                                     cin>>apuesta;
 
                                     while(apuesta <= 0 || apuesta > saldos[i]){
