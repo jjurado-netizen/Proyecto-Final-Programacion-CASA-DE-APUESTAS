@@ -218,12 +218,274 @@ int jugarBlackjack(int &saldo) {
 }
 
 
+// ==================== RULETA EUROPEA ====================
+
+// Lee un entero; si lo escrito no es un numero devuelve -1
+int leerEntero() {
+
+    int x;
+
+    if(!(cin >> x)) {
+        cin.clear();
+        cin.ignore(1000, '\n');
+        return -1;
+    }
+
+    return x;
+}
+
+// Devuelve el color de un numero: "verde", "rojo" o "negro"
+string colorRuleta(int numero, const vector<int> &rojos) {
+
+    if(numero == 0) {
+        return "verde";
+    }
+
+    for(int i = 0; i < rojos.size(); i++) {
+        if(rojos[i] == numero) {
+            return "rojo";
+        }
+    }
+
+    return "negro";
+}
+
+// Lee la cuota desde Datos/cuotas.txt (formato: juego;tipo;valor;cuota)
+// Si no encuentra el archivo o la linea, usa la cuota por defecto
+int cuotaRuleta(string tipo, string valor, int cuotaDefecto) {
+
+    ifstream archivo("Datos/cuotas.txt");
+    string linea;
+
+    while(getline(archivo, linea)) {
+
+        stringstream datos(linea);
+
+        string juego, tipoLinea, valorLinea;
+        int cuota;
+
+        getline(datos, juego, ';');
+        getline(datos, tipoLinea, ';');
+        getline(datos, valorLinea, ';');
+
+        if(datos >> cuota && juego == "Ruleta" && tipoLinea == tipo &&
+           (valorLinea == valor || valorLinea == "*")) {
+            return cuota;
+        }
+    }
+
+    return cuotaDefecto;
+}
+
+// Muestra el tablero 3x12 (el 0 va aparte) y marca el numero ganador con [ ]
+// R = rojo, N = negro
+void mostrarTablero(int tablero[3][12], const vector<int> &rojos, int ganador) {
+
+    cout << endl;
+
+    if(ganador == 0) {
+        cout << "[ 0 verde ]" << endl;
+    }
+    else {
+        cout << "  0 verde" << endl;
+    }
+
+    for(int f = 0; f < 3; f++) {
+
+        for(int c = 0; c < 12; c++) {
+
+            int n = tablero[f][c];
+            char letra = (colorRuleta(n, rojos) == "rojo") ? 'R' : 'N';
+
+            cout << (n == ganador ? '[' : ' ')
+                 << setw(2) << n << letra
+                 << (n == ganador ? ']' : ' ');
+        }
+
+        cout << endl;
+    }
+}
+
+// Juego de ruleta europea (0 a 36)
+// Pide la apuesta, descuenta el saldo y devuelve el pago total (0 si pierde)
 int jugarRuleta(int &saldo) {
 
-    cout << "\nRuleta aun no esta implementada." << endl;
+    // Matriz 3x12 con los numeros del 1 al 36
+    int tablero[3][12];
 
+    for(int f = 0; f < 3; f++) {
+        for(int c = 0; c < 12; c++) {
+            tablero[f][c] = c * 3 + (3 - f);
+        }
+    }
+
+    // Vector con los numeros rojos de la ruleta europea
+    vector<int> rojos = {1, 3, 5, 7, 9, 12, 14, 16, 18,
+                         19, 21, 23, 25, 27, 30, 32, 34, 36};
+
+    cout << "\n========== RULETA EUROPEA ==========" << endl;
+    cout << "Saldo actual: " << saldo << endl;
+
+    mostrarTablero(tablero, rojos, -1);
+
+    cout << "\nTipo de apuesta:" << endl;
+    cout << "1. Numero especifico (0-36)" << endl;
+    cout << "2. Color (rojo, negro o verde)" << endl;
+    cout << "3. Par o impar" << endl;
+    cout << "0. Volver" << endl;
+
+    int tipo;
+
+    do {
+        cout << "Selecciona una opcion: ";
+        tipo = leerEntero();
+
+        if(tipo < 0 || tipo > 3) {
+            cout << "Opcion no valida." << endl;
+        }
+
+    } while(tipo < 0 || tipo > 3);
+
+    if(tipo == 0) {
+        return 0;
+    }
+
+    int numeroElegido = -1;
+    string eleccion;     // "rojo", "negro", "verde", "par" o "impar"
+    string tipoCuota;    // "numero", "color" o "par_impar"
+    string valorCuota;
+    int cuotaDefecto;
+
+    // Elegir a que se apuesta
+    if(tipo == 1) {
+
+        do {
+            cout << "Numero al que apuestas (0-36): ";
+            numeroElegido = leerEntero();
+
+            if(numeroElegido < 0 || numeroElegido > 36) {
+                cout << "Numero no valido." << endl;
+            }
+
+        } while(numeroElegido < 0 || numeroElegido > 36);
+
+        tipoCuota = "numero";
+        valorCuota = "*";
+        cuotaDefecto = 36;
+    }
+    else if(tipo == 2) {
+
+        int color;
+
+        cout << "1. Rojo   2. Negro   3. Verde" << endl;
+
+        do {
+            cout << "Color: ";
+            color = leerEntero();
+
+            if(color < 1 || color > 3) {
+                cout << "Opcion no valida." << endl;
+            }
+
+        } while(color < 1 || color > 3);
+
+        if(color == 1) {
+            eleccion = "rojo";
+        }
+        else if(color == 2) {
+            eleccion = "negro";
+        }
+        else {
+            eleccion = "verde";
+        }
+
+        tipoCuota = "color";
+        valorCuota = eleccion;
+        cuotaDefecto = (eleccion == "verde") ? 36 : 2;
+    }
+    else {
+
+        int paridad;
+
+        cout << "1. Par   2. Impar" << endl;
+
+        do {
+            cout << "Opcion: ";
+            paridad = leerEntero();
+
+            if(paridad < 1 || paridad > 2) {
+                cout << "Opcion no valida." << endl;
+            }
+
+        } while(paridad < 1 || paridad > 2);
+
+        eleccion = (paridad == 1) ? "par" : "impar";
+
+        tipoCuota = "par_impar";
+        valorCuota = eleccion;
+        cuotaDefecto = 2;
+    }
+
+    // Registrar apuesta
+    int apuesta;
+    bool valido = false;
+
+    do {
+        cout << "Cuanto deseas apostar?: ";
+        apuesta = leerEntero();
+
+        if(apuesta < 0) {
+            cout << "Ingresa un numero valido." << endl;
+        }
+        else {
+            valido = descontarSaldo(saldo, apuesta);
+        }
+
+    } while(!valido);
+
+    // Giro aleatorio (0 a 36)
+    cout << "\nLa bola gira..." << endl;
+
+    int giro = rand() % 37;
+    string colorGiro = colorRuleta(giro, rojos);
+
+    mostrarTablero(tablero, rojos, giro);
+
+    cout << "\nSalio el " << giro << " (" << colorGiro << ")" << endl;
+
+    // Determinar si gano
+    bool gana = false;
+
+    if(tipo == 1) {
+        gana = (giro == numeroElegido);
+    }
+    else if(tipo == 2) {
+        gana = (colorGiro == eleccion);
+    }
+    else {
+        if(giro == 0) {
+            cout << "El 0 no es par ni impar." << endl;
+        }
+        else {
+            string paridadGiro = (giro % 2 == 0) ? "par" : "impar";
+            gana = (paridadGiro == eleccion);
+        }
+    }
+
+    // Calcular el pago
+    if(gana) {
+
+        int cuota = cuotaRuleta(tipoCuota, valorCuota, cuotaDefecto);
+        int premio = apuesta * cuota;
+
+        cout << "Ganaste! Cuota x" << cuota << ", premio: " << premio << endl;
+        return premio;
+    }
+
+    cout << "Perdiste la apuesta de " << apuesta << "." << endl;
     return 0;
 }
+
 
 
 int jugarDados(int &saldo) {
