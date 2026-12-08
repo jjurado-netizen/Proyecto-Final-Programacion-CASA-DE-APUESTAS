@@ -180,7 +180,7 @@ int jugarCarreraCaballos(int &saldo) {
 
     int meta = 40;
 
-    cout << "\n¡Comienza la carrera!" << endl;
+    cout << "\nï¿½Comienza la carrera!" << endl;
 
     int resultado = avanzarCarrera(posiciones, avanceMin, avanceMax,
                                    caballos, meta, 1);
@@ -194,7 +194,7 @@ int jugarCarreraCaballos(int &saldo) {
 
         int premio = apuesta * cuotas[eleccion - 1];
 
-        cout << "¡Felicidades! Ganaste " << premio << endl;
+        cout << "ï¿½Felicidades! Ganaste " << premio << endl;
 
         return premio;
     }
@@ -234,9 +234,294 @@ int jugarDados(int &saldo) {
 }
 
 
-int jugarTragamonedas(int &saldo) {
+int jugarTragamonedas(int &saldo, string nombre) {
 
-    cout << "\nTragamonedas aun no esta implementado." << endl;
+    cout<<endl;
+
+    int ancho = 45;
+    string bienvenida = "Bienvenido al tragamonedas";
+    
+    // Imprimir la bienvenida centrada
+    int espaciosBienvenida = (ancho - bienvenida.length()) / 2;
+    
+    cout << string(ancho, '=') << endl;
+    cout << string(espaciosBienvenida, ' ')
+    << bienvenida << endl;
+    
+    // Imprimir el nombre centrado entre guiones
+    string titulo = " " + nombre + " ";
+    int espaciosIzquierda = (ancho - titulo.length()) / 2;
+    int espaciosDerecha = ancho - titulo.length() - espaciosIzquierda;
+    
+    cout << string(espaciosIzquierda, '-')
+    << titulo
+    << string(espaciosDerecha, '-') << endl;
+    
+    cout << string(ancho, '=') << endl;
+
+
+    char continuar;
+   
+    vector<string> simbolos;
+    vector<int> multiplicadores;
+   
+    ifstream archivo("Datos/simbolos.txt");
+   
+    if(!archivo){
+        cout<<"Error al abrir el archivo";
+        return 0;
+    }
+   
+    string simbolo;
+    int multiplicador;
+       
+    while(archivo >> simbolo >> multiplicador){
+
+
+        simbolos.push_back(simbolo);
+        multiplicadores.push_back(multiplicador);
+    }
+    archivo.close();
+       
+    // agregar romper
+    if(simbolos.empty()){
+        cout<<"No hay simbolos disponibles";
+         return 0;
+    }
+    cout<<endl;
+
+
+   
+    do{
+       
+        int apuesta;
+        bool valido = false;
+        int premiototal = 0;
+       
+        do{
+   
+            cout<<"Su saldo actual es: "<<saldo<<endl;
+            cout<<"cuanto desea apostar: ";
+            cin>>apuesta;
+           
+            if(cin.fail()){
+                cin.clear();
+                cin.ignore(1000, '\n');
+                valido = false;
+                cout<<"Valor de apuesta invalido, intentelo nuevamente"<<endl;
+            }else{
+                valido = descontarSaldo(saldo, apuesta);
+            }
+       
+        }while(!valido);
+       
+        cout<<endl;
+
+
+        //matriz 3 x 3 y aleatoriedad
+        string maquina[3][3];
+       
+        for(int fila = 0; fila < 3; fila++){
+           
+            for(int colum = 0; colum < 3; colum++){
+               
+                int posicion = rand() % simbolos.size();
+
+
+                maquina[fila][colum] = simbolos[posicion];
+            }
+        }
+
+
+        //verificacion ganar/perder
+       
+        bool ganador = false;
+        bool posicionesganadoras[3][3] = {false};
+        vector<string> resultados;
+       
+        for(int fila = 0; fila < 3; fila++){
+
+
+            if(maquina[fila][0] == maquina[fila][1] && maquina[fila][0] == maquina[fila][2]){
+                resultados.push_back("Ganaste horizontalmente en la fila " + to_string(fila + 1));
+               
+                ganador = true;
+                posicionesganadoras[fila][0] = true;
+                posicionesganadoras[fila][1] = true;
+                posicionesganadoras[fila][2] = true;
+
+
+                string simbologanador = maquina[fila][0];
+
+
+                for(size_t i = 0; i < simbolos.size(); i++){
+                   
+                    if(simbolos[i] == simbologanador){
+                   
+                        int premio = apuesta * multiplicadores[i];
+                        premiototal += premio;
+
+
+                        resultados.push_back(
+                            "Tu apuesta de " + to_string(apuesta) +
+                            " se multiplico por " + to_string(multiplicadores[i]) + "\n" +
+                            "el premio obtenido es: " + to_string(premio)
+                        );
+                    }
+                }
+            }
+            //cout<<endl;
+        }
+       
+        //cout<<endl;
+       
+        for(int colum = 0; colum < 3; colum++){
+            if(maquina[0][colum] == maquina[1][colum] && maquina[0][colum] == maquina[2][colum]){
+                resultados.push_back("Ganaste verticalmente en la columna " + to_string(colum + 1));
+               
+                ganador = true;
+                posicionesganadoras[0][colum] = true;
+                posicionesganadoras[1][colum] = true;
+                posicionesganadoras[2][colum] = true;
+               
+                string simbologanador = maquina[0][colum];
+
+
+                for(size_t i = 0; i < simbolos.size(); i++){
+
+
+                    if(simbolos[i] == simbologanador){
+                       
+                        int premio = apuesta * multiplicadores[i];
+                        premiototal += premio;
+                       
+                        resultados.push_back(
+                            "Tu apuesta de " + to_string(apuesta) +
+                            " se multiplico por " + to_string(multiplicadores[i]) + "\n" +
+                            "el premio obtenido es: " + to_string(premio)
+                        );
+                    }
+                }
+            }
+        }
+
+
+        //cout<<endl;
+   
+        if(maquina[1][1] == maquina[0][0] && maquina[1][1] == maquina[2][2] ){
+            resultados.push_back("Ganaste en la diagonal principal");
+
+
+            ganador = true;
+            posicionesganadoras[1][1] = true;
+            posicionesganadoras[0][0] = true;
+            posicionesganadoras[2][2] = true;
+
+
+            string simbologanador = maquina[1][1];
+       
+            for(size_t i = 0; i < simbolos.size(); i++){
+                if(simbolos[i] == simbologanador){
+               
+                    int premio = apuesta * multiplicadores[i];
+                    premiototal += premio;
+
+
+                    resultados.push_back(
+                        "Tu apuesta de " + to_string(apuesta) +
+                        " se multiplico por " + to_string(multiplicadores[i]) + "\n" +
+                        "el premio obtenido es: " + to_string(premio)
+                    );
+                }
+            }
+        }
+        //cout<<endl;
+       
+        if(maquina[1][1] == maquina[2][0] && maquina[1][1] == maquina[0][2]){
+            resultados.push_back("Ganaste en la diagonal secundaria");
+           
+            ganador = true;
+            posicionesganadoras[1][1] = true;
+            posicionesganadoras[2][0] = true;
+            posicionesganadoras[0][2] = true;
+           
+            string simbologanador = maquina[1][1];
+           
+            for(size_t i = 0; i < simbolos.size(); i++){
+           
+                if(simbolos[i] == simbologanador){
+               
+                    int premio = apuesta * multiplicadores[i];
+                    premiototal += premio;
+               
+                    resultados.push_back(
+                        "Tu apuesta de " + to_string(apuesta) +
+                        " se multiplico por " + to_string(multiplicadores[i]) + "\n" +
+                        "el premio obtenido es: " + to_string(premio)
+                    );
+                }
+            }
+        }
+
+
+        //mostrar el traga
+        cout<<"\n================ TRAGAMONEDAS ================\n";
+
+
+        for(int fila = 0; fila < 3; fila++){
+            cout<<"+--------------+--------------+--------------+"<<endl;
+           
+            for(int colum = 0; colum < 3; colum++){
+
+
+                string contenido = maquina[fila][colum];
+
+
+                if(posicionesganadoras[fila][colum]){
+                    contenido = "*" + contenido + "*";
+                }
+                cout<< "| " << left << setw(12) << contenido<<" ";
+            }
+            cout<<endl;
+        }
+        cout<<"+--------------+--------------+--------------+"<<endl;
+        cout<<endl;
+
+
+        for(size_t i = 0; i < resultados.size(); i++){
+            cout<< resultados[i] <<endl;
+        }
+       
+        if(ganador == false){
+            cout<<"Perdiste, mejor suerte a la proxima"<<endl;
+        }else{
+            cout<<endl;
+            cout<<"Â¡Â¡Excelente victoria, si ganaste una vez puedes ganar otra!!"<<endl;
+        }
+        cout<<endl;
+       
+        saldo += premiototal;
+        cout<<"El total del premio es de: "<<premiototal<<endl;
+        cout<<"Su saldo final es: "<<saldo<<endl;
+
+
+        cout<<endl;
+
+
+        cout<<"Desea jugar otra vez? (s/n): ";
+        cin>>continuar;
+
+
+    }while((continuar == 's' || continuar == 'S') && saldo > 0);
+    cout<<endl;
+
+
+    if(saldo <= 0){
+        cout<<"saldo insuficiente";
+    }else{
+        cout<<"Gracias por jugar";
+    }
+
 
     return 0;
 }
@@ -400,7 +685,7 @@ int main() {
                                 break;
 
                             case 5:
-                                premio = jugarTragamonedas(saldos[i]);
+                                premio = jugarTragamonedas(saldos[i], nombres[i]);
                                 break;
 
                             case 6:
@@ -458,7 +743,7 @@ int main() {
                 }
                 else if(activos == 1 && !modoSolo) {
 
-                    cout << "\n¡Tenemos un ganador!" << endl;
+                    cout << "\nï¿½Tenemos un ganador!" << endl;
                     cout << "Ganador: " << nombres[ganador] << endl;
                     cout << "Saldo final: " << saldos[ganador] << endl;
 
