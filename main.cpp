@@ -210,15 +210,274 @@ int jugarCarreraCaballos(int &saldo) {
 
 //Funciones quedan listas para que se implementen los otros juegos
 
+//  BLACKJACK 
+
+// Crea la baraja de 52 cartas: 4 palos x 13 valores (numeros del 0 al 51)
+// carta / 13 = palo, carta % 13 = valor
+vector<int> crearMazo() {
+
+    vector<int> mazo;
+
+    for(int i = 0; i < 52; i++) {
+        mazo.push_back(i);
+    }
+
+    return mazo;
+}
+
+// Baraja el mazo con numeros aleatorios (algoritmo Fisher-Yates)
+void barajarMazo(vector<int> &mazo) {
+
+    for(int i = mazo.size() - 1; i > 0; i--) {
+
+        int j = rand() % (i + 1);
+
+        int aux = mazo[i];
+        mazo[i] = mazo[j];
+        mazo[j] = aux;
+    }
+}
+
+// Nombre de una carta, por ejemplo "K de Picas"
+string nombreCarta(int carta) {
+
+    vector<string> valores = {"A", "2", "3", "4", "5", "6", "7",
+                              "8", "9", "10", "J", "Q", "K"};
+    vector<string> palos = {"Corazones", "Diamantes", "Treboles", "Picas"};
+
+    return valores[carta % 13] + " de " + palos[carta / 13];
+}
+
+// Valor de una carta: el As cuenta 11 (se ajusta despues) y J, Q, K valen 10
+int valorCarta(int carta) {
+
+    int v = carta % 13;
+
+    if(v == 0) {
+        return 11;
+    }
+
+    if(v >= 9) {
+        return 10;
+    }
+
+    return v + 1;
+}
+
+// Funcion recursiva: suma los valores de la mano desde la posicion "indice"
+// hasta el final y cuenta cuantos ases hay (cada As cuenta 11 por ahora)
+int sumarMano(const vector<int> &mano, int indice, int &ases) {
+
+    if(indice >= (int)mano.size()) {
+        return 0;
+    }
+
+    int valor = valorCarta(mano[indice]);
+
+    if(valor == 11) {
+        ases++;
+    }
+
+    return valor + sumarMano(mano, indice + 1, ases);
+}
+
+// Puntaje de la mano: si se pasa de 21, cada As pasa de valer 11 a valer 1
+int puntajeMano(const vector<int> &mano) {
+
+    int ases = 0;
+    int total = sumarMano(mano, 0, ases);
+
+    while(total > 21 && ases > 0) {
+        total -= 10;
+        ases--;
+    }
+
+    return total;
+}
+
+// Muestra una mano. Si ocultarSegunda es true, la segunda carta se tapa
+void mostrarMano(string titulo, const vector<int> &mano, bool ocultarSegunda) {
+
+    cout << titulo << ": ";
+
+    for(int i = 0; i < mano.size(); i++) {
+
+        if(i > 0) {
+            cout << ", ";
+        }
+
+        if(ocultarSegunda && i == 1) {
+            cout << "[carta oculta]";
+        }
+        else {
+            cout << nombreCarta(mano[i]);
+        }
+    }
+
+    if(!ocultarSegunda) {
+        cout << "  (puntaje: " << puntajeMano(mano) << ")";
+    }
+
+    cout << endl;
+}
+
+// Juego de blackjack
+// Pide la apuesta, descuenta el saldo y devuelve el pago total (0 si pierde)
+// Victoria paga 1:1 (apuesta x 2), blackjack natural paga 3:2, empate devuelve la apuesta
 int jugarBlackjack(int &saldo) {
 
-    cout << "\nBlackjack aun no esta implementado." << endl;
+    cout << "\n========== BLACKJACK ==========" << endl;
+    cout << "Saldo actual: " << saldo << endl;
 
+    // Registrar apuesta
+    int apuesta;
+    bool valido = false;
+
+    do {
+        cout << "Cuanto deseas apostar?: ";
+
+        if(!(cin >> apuesta)) {
+            cin.clear();
+            cin.ignore(1000, '\n');
+            apuesta = 0;
+            cout << "Ingresa un numero valido." << endl;
+        }
+        else {
+            valido = descontarSaldo(saldo, apuesta);
+        }
+
+    } while(!valido);
+
+    // Preparar y barajar la baraja
+    vector<int> mazo = crearMazo();
+    barajarMazo(mazo);
+
+    vector<int> jugador;
+    vector<int> banca;
+
+    // Reparto inicial: jugador, banca, jugador, banca
+    for(int i = 0; i < 2; i++) {
+
+        jugador.push_back(mazo.back());
+        mazo.pop_back();
+
+        banca.push_back(mazo.back());
+        mazo.pop_back();
+    }
+
+    cout << endl;
+    mostrarMano("Tus cartas", jugador, false);
+    mostrarMano("Banca     ", banca, true);
+
+    // Blackjack natural (21 con las dos primeras cartas)
+    bool jugadorBJ = (puntajeMano(jugador) == 21);
+    bool bancaBJ = (puntajeMano(banca) == 21);
+
+    if(jugadorBJ || bancaBJ) {
+
+        cout << "\nLa banca muestra sus cartas." << endl;
+        mostrarMano("Banca     ", banca, false);
+
+        if(jugadorBJ && bancaBJ) {
+            cout << "Empate: los dos tienen blackjack. Recuperas tu apuesta." << endl;
+            return apuesta;
+        }
+
+        if(jugadorBJ) {
+            int premio = apuesta * 5 / 2;
+            cout << "BLACKJACK! Pago 3:2, premio: " << premio << endl;
+            return premio;
+        }
+
+        cout << "La banca tiene blackjack. Perdiste la apuesta de " << apuesta << "." << endl;
+        return 0;
+    }
+
+    // Turno del jugador: pedir carta o plantarse
+    bool plantado = false;
+
+    while(!plantado && puntajeMano(jugador) < 21) {
+
+        cout << "\n1. Pedir carta" << endl;
+        cout << "2. Plantarse" << endl;
+        cout << "Selecciona una opcion: ";
+
+        int opcion;
+
+        if(!(cin >> opcion)) {
+            cin.clear();
+            cin.ignore(1000, '\n');
+            opcion = 0;
+        }
+
+        if(opcion == 1) {
+
+            jugador.push_back(mazo.back());
+            mazo.pop_back();
+
+            cout << "Sacaste: " << nombreCarta(jugador.back()) << endl;
+            mostrarMano("Tus cartas", jugador, false);
+        }
+        else if(opcion == 2) {
+            plantado = true;
+        }
+        else {
+            cout << "Opcion no valida." << endl;
+        }
+    }
+
+    int puntosJugador = puntajeMano(jugador);
+
+    if(puntosJugador > 21) {
+        cout << "\nTe pasaste de 21. Perdiste la apuesta de " << apuesta << "." << endl;
+        return 0;
+    }
+
+    if(puntosJugador == 21) {
+        cout << "\nTienes 21, te plantas automaticamente." << endl;
+    }
+
+    // Turno automatico de la banca: pide carta hasta llegar a 17 o mas
+    cout << "\n--- Turno de la banca ---" << endl;
+    mostrarMano("Banca     ", banca, false);
+
+    while(puntajeMano(banca) < 17) {
+
+        banca.push_back(mazo.back());
+        mazo.pop_back();
+
+        cout << "La banca saca: " << nombreCarta(banca.back()) << endl;
+    }
+
+    int puntosBanca = puntajeMano(banca);
+
+    // Determinar el ganador
+    cout << "\nTu puntaje: " << puntosJugador
+         << " | Banca: " << puntosBanca << endl;
+
+    if(puntosBanca > 21) {
+        int premio = apuesta * 2;
+        cout << "La banca se paso de 21. Ganaste! Premio: " << premio << endl;
+        return premio;
+    }
+
+    if(puntosJugador > puntosBanca) {
+        int premio = apuesta * 2;
+        cout << "Ganaste! Premio: " << premio << endl;
+        return premio;
+    }
+
+    if(puntosJugador == puntosBanca) {
+        cout << "Empate. Recuperas tu apuesta de " << apuesta << "." << endl;
+        return apuesta;
+    }
+
+    cout << "La banca gana. Perdiste la apuesta de " << apuesta << "." << endl;
     return 0;
 }
 
 
-// ==================== RULETA EUROPEA ====================
+//RULETA EUROPEA
 
 // Lee un entero; si lo escrito no es un numero devuelve -1
 int leerEntero() {
