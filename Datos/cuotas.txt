@@ -4,10 +4,12 @@ Ruleta;color;negro;2
 Ruleta;color;verde;36
 Ruleta;par_impar;par;2
 Ruleta;par_impar;impar;2
+
 Dados;par_impar;par;2
 Dados;par_impar;impar;2
-Dados;rango;bajo;2
-Dados;rango;alto;2
+Dados;rango;bajo;3
+Dados;rango;medio;2
+Dados;rango;alto;3
 Dados;suma;2;36
 Dados;suma;3;18
 Dados;suma;4;12

@@ -784,6 +784,82 @@ int jugarDados(int &saldo, string nombre) {
         }
     }
 
+    //variables cuotas
+    vector<int> cuotaSumas(11, 0);
+
+    int cuotaPar = 0;
+    int cuotaImpar = 0;
+
+    int cuotaBajo = 0;
+    int cuotaMedio = 0;
+    int cuotaAlto = 0;
+
+    //leer el archivo cuotas
+    ifstream archivo("Datos/cuotas.txt");
+    if(!archivo){
+        cout<<"Error al abrir el archivo de cuotas"<<endl;
+        return 0;
+    }
+    
+    string linea;
+
+    while(getline(archivo, linea)){
+        stringstream ss(linea);
+        string juego, tipo, seleccion, cuotaTexto;
+
+        getline(ss, juego, ';');
+        getline(ss, tipo, ';');
+        getline(ss, seleccion, ';');
+        getline(ss, cuotaTexto, ';');
+        
+        if(juego == "Dados"){
+
+            int cuota = stoi(cuotaTexto);
+
+            if(tipo == "suma"){
+                
+                int numero = stoi(seleccion);
+                cuotaSumas[numero - 2] = cuota;
+            
+            }else if(tipo == "par_impar"){
+
+                if(seleccion == "par"){
+                    cuotaPar = cuota;
+
+                }else if(seleccion == "impar"){
+                    cuotaImpar = cuota;
+                }
+
+            }else if(tipo == "rango"){
+                if(seleccion == "bajo"){
+                    cuotaBajo = cuota;
+
+                }else if(seleccion == "medio"){
+                    cuotaMedio = cuota;
+
+                }else if(seleccion == "alto"){
+                    cuotaAlto = cuota;
+                }
+            }
+        }
+    }
+    archivo.close();
+
+    // Comprobar que se hayan cargado todas las cuotas
+    bool cuotasValidas = (cuotaPar > 0 && cuotaImpar > 0 &&
+                          cuotaBajo > 0 && cuotaMedio > 0 &&
+                          cuotaAlto > 0);
+
+    for(size_t i = 0; i < cuotaSumas.size(); i++) {
+        if(cuotaSumas[i] <= 0) {
+            cuotasValidas = false;
+        }
+    }
+    if(!cuotasValidas) {
+        cout << "Error: faltan cuotas de Dados en el archivo." << endl;
+        return 0;
+    }
+
     char continuar;
     int opcion;
 
@@ -893,13 +969,6 @@ int jugarDados(int &saldo, string nombre) {
         cout << "==============================================" << endl;
         cout<<endl;
 
-        //cuotas
-        //suma especifica
-        vector<int> cuotaSumas = {30, 15, 10, 7, 6, 5, 6, 7, 10, 15, 30};
-
-        //suma rangos (bajo = x3, medio = x2, alto = x3)
-        vector<int> cuotaRangos = {3, 2};
-
         //gano/perdio
         bool ganador = false;
         int premio = 0;
@@ -921,13 +990,13 @@ int jugarDados(int &saldo, string nombre) {
             if(seleccion == 1 && suma % 2 == 0){
 
                 ganador = true;
-                cuotaAplicada = 1.8;
+                cuotaAplicada = cuotaPar;
                 premio = apuesta * cuotaAplicada;
 
             }else if(seleccion == 2 && suma % 2 != 0){
 
                 ganador = true;
-                cuotaAplicada = 1.8;
+                cuotaAplicada = cuotaImpar;
                 premio = apuesta * cuotaAplicada;
             }
         }
@@ -937,15 +1006,15 @@ int jugarDados(int &saldo, string nombre) {
 
             if(seleccion == 1 && suma >= 2 && suma <= 5){
                 ganador = true;
-                cuotaAplicada = cuotaRangos[0];
+                cuotaAplicada = cuotaBajo;
                 premio = apuesta * cuotaAplicada;
             }else if(seleccion == 2 && suma >=6 && suma <= 8){
                 ganador = true;
-                cuotaAplicada = cuotaRangos[1];
+                cuotaAplicada = cuotaMedio;
                 premio = apuesta * cuotaAplicada;
             }else if(seleccion == 3 && suma >= 9 && suma <= 12){
                 ganador = true;
-                cuotaAplicada = cuotaRangos[0];
+                cuotaAplicada = cuotaAlto;
                 premio = apuesta * cuotaAplicada;
             }
         }
@@ -1116,10 +1185,8 @@ int jugarTragamonedas(int &saldo, string nombre) {
                     }
                 }
             }
-            //cout<<endl;
+            
         }
-       
-        //cout<<endl;
        
         for(int colum = 0; colum < 3; colum++){
             if(maquina[0][colum] == maquina[1][colum] && maquina[0][colum] == maquina[2][colum]){
