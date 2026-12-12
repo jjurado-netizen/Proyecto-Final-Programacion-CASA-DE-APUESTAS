@@ -40,7 +40,7 @@ int avanzarCarrera(vector<int> &posiciones, vector<int> &avanceMin,
 
     cout << "\nRonda " << ronda << endl;
 
-    for(int i = 0; i < caballos.size(); i++) {
+    for(size_t i = 0; i < caballos.size(); i++) {
 
         int anterior = posiciones[i];
 
@@ -136,7 +136,7 @@ int jugarCarreraCaballos(int &saldo) {
 
     cout << "\nCaballos disponibles:" << endl;
 
-    for(int i = 0; i < caballos.size(); i++) {
+    for(size_t i = 0; i < caballos.size(); i++) {
         cout << i + 1 << ". " << caballos[i]
              << " - Cuota: x" << cuotas[i] << endl;
     }
@@ -300,7 +300,7 @@ void mostrarMano(string titulo, const vector<int> &mano, bool ocultarSegunda) {
 
     cout << titulo << ": ";
 
-    for(int i = 0; i < mano.size(); i++) {
+    for(size_t i = 0; i < mano.size(); i++) {
 
         if(i > 0) {
             cout << ", ";
@@ -500,7 +500,7 @@ string colorRuleta(int numero, const vector<int> &rojos) {
         return "verde";
     }
 
-    for(int i = 0; i < rojos.size(); i++) {
+    for(size_t i = 0; i < rojos.size(); i++) {
         if(rojos[i] == numero) {
             return "rojo";
         }
@@ -747,9 +747,237 @@ int jugarRuleta(int &saldo) {
 
 
 
-int jugarDados(int &saldo) {
+int jugarDados(int &saldo, string nombre) {
+    cout<<endl;
 
-    cout << "\nDados aun no esta implementado." << endl;
+    int ancho = 45;
+    string bienvenida = "Bienvenido al juego de dados   ";
+    
+    // Imprimir la bienvenida centrada
+    int espaciosBienvenida = (ancho - bienvenida.length()) / 2;
+    
+    cout << string(ancho, '=') << endl;
+    cout << string(espaciosBienvenida, ' ') << bienvenida << endl;
+    
+    // Imprimir el nombre centrado entre guiones
+    string titulo = " " + nombre + " ";
+    int espaciosIzquierda = (ancho - titulo.length()) / 2;
+    int espaciosDerecha = ancho - titulo.length() - espaciosIzquierda;
+    
+    cout << string(espaciosIzquierda, '-') << titulo<< string(espaciosDerecha, '-') << endl;
+    
+    cout << string(ancho, '=') << endl;
+    cout<<endl;
+
+    // Dados
+
+    vector<int> dados = {1, 2, 3, 4, 5, 6}; //caras
+
+    int mdados[6][6];
+
+//fila --> dado 1, columna --> dado 2
+    for(int fila = 0; fila < 6; fila++){
+
+        for(int colum = 0; colum < 6; colum++){
+
+            mdados[fila][colum] = dados[fila] + dados[colum];
+        }
+    }
+
+    char continuar;
+    int opcion;
+
+    do{
+        //menu de apuestas
+        cout<<"Su saldo actual es: " << saldo << endl;
+        cout<<endl;
+        
+        do{
+            cout<<"Tipos de apuestas: "<<endl;
+            cout<<"1. Resultado especifico de la suma (2-12)"<<endl;
+            cout<<"2. resultado de la suma: par o impar"<<endl;
+            cout<<"3. Rangos de resultado de la suma"<<endl;
+            cout<<"Seleccione un tipo de apuesta: ";
+            opcion = leerEntero();
+
+            if(opcion <= 0 || opcion > 3){
+                cout<<"Opcion invalida, intentelo nuevamente"<<endl;
+            }
+            cout<<endl;
+        }while(opcion <= 0 || opcion > 3);
+        
+        int seleccion;
+        
+        if(opcion == 1){
+            
+            do{
+                cout<<"Marque la suma a la que desea apostar (2-12): ";
+                seleccion = leerEntero();
+
+                if(seleccion < 2 || seleccion > 12){
+                    cout<<"Seleccion invalida, escoja un numero entre 2 y 12";
+                }
+                cout<<endl;
+            }while(seleccion < 2 || seleccion > 12);
+        
+        }else if(opcion == 2){
+            
+            do{
+                cout<<"¿Quieres apostar a par o impar?: "<<endl;
+                cout<<"1. Par"<<endl;
+                cout<<"2. Impar"<<endl;
+                cout<<"Seleccione una opcion: ";
+                seleccion = leerEntero();
+
+                if(seleccion != 1 && seleccion != 2){
+                    cout<<"Seleccion invalida, vuelva a intentarlo";
+                }
+                cout<<endl;
+            }while(seleccion != 1 && seleccion != 2);
+        
+        }else if(opcion == 3){
+            do{
+                cout<<"¿Quieres apostar a: bajo, medio o alto?: "<<endl;
+                cout<<"1. Bajo (2-5)"<<endl;
+                cout<<"2. Medio (6-8)"<<endl;
+                cout<<"3. Alto (9-12)"<<endl;
+                cout<<"Seleccione una opcion: ";
+                seleccion = leerEntero();
+                
+                if(seleccion != 1 && seleccion != 2 && seleccion != 3){
+                    cout<<"Seleccion invalida, vuelva a intentarlo";
+                }
+                cout<<endl;
+            }while(seleccion != 1 && seleccion != 2 && seleccion != 3);
+        }
+        
+        //registrar el valor de la apuesta
+        int apuesta;
+        bool valido = false;
+        
+        do{
+            cout<<"Ingrese el valor que desea apostar: ";
+            cin >> apuesta;
+            
+            if(cin.fail()){
+                cin.clear();
+                cin.ignore(1000, '\n');
+                
+                valido = false;
+                cout<<"Valor de apuesta invalido, intentelo nuevamente"<<endl;
+            }else{
+                valido = descontarSaldo(saldo, apuesta);
+            }
+        
+        }while(!valido);
+        cout<<endl;
+    
+        cout << "=============================================" << endl;
+        cout << "             LANZAMIENTO DE DADOS" << endl;
+        cout << "=============================================" << endl;
+        cout<<"Los dados estan rodando..."<<endl;
+        cout<<endl;
+    
+        int dado1 = rand() % 6 + 1;
+        int dado2 = rand() % 6 + 1;
+
+        //suma de los dados
+        int suma = mdados[dado1 - 1][dado2 - 1];
+
+        //resultado de los dados
+        cout << "==============================================" << endl;
+        cout << "                  RESULTADO:" << endl;
+        cout << "                Primer dado: " << dado1 << endl;
+        cout << "               Segundo dado: " << dado2 << endl;
+        cout << "         La suma de los dados es: "<< suma <<endl;
+        cout << "==============================================" << endl;
+        cout<<endl;
+
+        //cuotas
+        //suma especifica
+        vector<int> cuotaSumas = {30, 15, 10, 7, 6, 5, 6, 7, 10, 15, 30};
+
+        //suma rangos (bajo = x3, medio = x2, alto = x3)
+        vector<int> cuotaRangos = {3, 2};
+
+        //gano/perdio
+        bool ganador = false;
+        int premio = 0;
+        double cuotaAplicada = 0;
+
+        //suma especifica
+        if(opcion == 1){
+
+            if(suma == seleccion){
+                ganador = true;
+                cuotaAplicada = cuotaSumas[seleccion - 2];
+                premio = apuesta * cuotaAplicada;
+            }
+        }
+
+        //1par o 2impar
+        if(opcion == 2){
+
+            if(seleccion == 1 && suma % 2 == 0){
+
+                ganador = true;
+                cuotaAplicada = 1.8;
+                premio = apuesta * cuotaAplicada;
+
+            }else if(seleccion == 2 && suma % 2 != 0){
+
+                ganador = true;
+                cuotaAplicada = 1.8;
+                premio = apuesta * cuotaAplicada;
+            }
+        }
+        
+        //rangos
+        if(opcion == 3){
+
+            if(seleccion == 1 && suma >= 2 && suma <= 5){
+                ganador = true;
+                cuotaAplicada = cuotaRangos[0];
+                premio = apuesta * cuotaAplicada;
+            }else if(seleccion == 2 && suma >=6 && suma <= 8){
+                ganador = true;
+                cuotaAplicada = cuotaRangos[1];
+                premio = apuesta * cuotaAplicada;
+            }else if(seleccion == 3 && suma >= 9 && suma <= 12){
+                ganador = true;
+                cuotaAplicada = cuotaRangos[0];
+                premio = apuesta * cuotaAplicada;
+            }
+        }
+
+        //coronacion o no
+        if(ganador){
+            cout<<"Felicidades, has ganado"<<endl;
+
+            cout<<"tu apuesta de "<< apuesta << " se multiplico por " << cuotaAplicada<<endl; 
+
+            cout<<"El premio obtenido es: " << premio <<endl;
+
+            saldo += premio;
+        }else{
+            cout<<"Has perdido, mejor suerte a la proxima"<<endl;
+        }
+
+        cout<<endl;
+
+        cout<<"Tu saldo actual es: "<< saldo << endl;
+
+        cout<<"Desea jugar otra vez? (s/n): ";
+        cin>>continuar;
+        cout<<endl;
+
+    }while((continuar == 's' || continuar == 'S') && saldo > 0);
+
+    if(saldo <= 0){
+        cout<<"saldo insuficiente"<<endl;
+    }else{
+        cout<<"Gracias por jugar"<<endl;
+    }
 
     return 0;
 }
@@ -766,17 +994,14 @@ int jugarTragamonedas(int &saldo, string nombre) {
     int espaciosBienvenida = (ancho - bienvenida.length()) / 2;
     
     cout << string(ancho, '=') << endl;
-    cout << string(espaciosBienvenida, ' ')
-    << bienvenida << endl;
+    cout << string(espaciosBienvenida, ' ') << bienvenida << endl;
     
     // Imprimir el nombre centrado entre guiones
     string titulo = " " + nombre + " ";
     int espaciosIzquierda = (ancho - titulo.length()) / 2;
     int espaciosDerecha = ancho - titulo.length() - espaciosIzquierda;
     
-    cout << string(espaciosIzquierda, '-')
-    << titulo
-    << string(espaciosDerecha, '-') << endl;
+    cout << string(espaciosIzquierda, '-') << titulo<< string(espaciosDerecha, '-') << endl;
     
     cout << string(ancho, '=') << endl;
 
@@ -1038,9 +1263,9 @@ int jugarTragamonedas(int &saldo, string nombre) {
 
 
     if(saldo <= 0){
-        cout<<"saldo insuficiente";
+        cout<<"saldo insuficiente"<<endl;
     }else{
-        cout<<"Gracias por jugar";
+        cout<<"Gracias por jugar"<<endl;
     }
 
 
@@ -1202,7 +1427,7 @@ int main() {
                                 break;
 
                             case 4:
-                                premio = jugarDados(saldos[i]);
+                                premio = jugarDados(saldos[i], nombres[i]);
                                 break;
 
                             case 5:
