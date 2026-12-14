@@ -1,1 +1,3 @@
 Ronda;Jugador;Juego;Apuesta;Resultado;Pago;SaldoFinal
+1;paco;Carrera de caballos;1000;Perdio;0;0
+1;pedro;Carrera de caballos;1000;Perdio;0;0

@@ -11,6 +11,10 @@
 
 using namespace std;
 
+// Condiciones de victoria de la partida
+const int META_CREDITOS = 3000;
+const int MAX_RONDAS = 10;
+
 
 //zona de definicion de funciones (juegos)
 
@@ -50,25 +54,133 @@ bool descontarSaldo(int &saldo, int apuesta) {
     return true;
 }
 
-// Guarda la ronda actual y los datos de cada jugador (nombre, contrasena, saldo y estado)
-// en 'historial/partida.txt' usando unicamente fstream y sstream
+// Borra el contenido anterior de 'Registros/historial.txt' y escribe el encabezado
+void reiniciarHistorial() {
+
+    ofstream archivo("Registros/historial.txt");
+
+    if(!archivo.is_open()) {
+        cout << "Error: no se pudo reiniciar 'Registros/historial.txt'. "
+             << "Verifica que la carpeta 'Registros' exista." << endl;
+        return;
+    }
+
+    archivo << "Ronda;Jugador;Juego;Apuesta;Resultado;Pago;SaldoFinal\n";
+    archivo.close();
+}
+
+// Agrega una jugada al archivo 'Registros/historial.txt'
+void registrarHistorial(int ronda, const string &jugador, const string &juego,
+                        int apuesta, const string &resultado,
+                        int pago, int saldoFinal) {
+
+    ofstream archivo("Registros/historial.txt", ios::app);
+
+    if(!archivo.is_open()) {
+        cout << "Error: no se pudo escribir en 'Registros/historial.txt'." << endl;
+        return;
+    }
+
+    stringstream linea;
+    linea << ronda << ";"
+          << jugador << ";"
+          << juego << ";"
+          << apuesta << ";"
+          << resultado << ";"
+          << pago << ";"
+          << saldoFinal << "\n";
+
+    archivo << linea.str();
+    archivo.close();
+}
+
+// Lee y muestra en pantalla todas las apuestas guardadas en 'Registros/historial.txt'
+void consultarHistorial() {
+
+    ifstream archivo("Registros/historial.txt");
+
+    if(!archivo.is_open()) {
+        cout << "\nNo se pudo abrir 'Registros/historial.txt'." << endl;
+        return;
+    }
+
+    string linea;
+
+    // Saltar la linea de encabezado
+    if(!getline(archivo, linea)) {
+        cout << "\nEl historial esta vacio." << endl;
+        archivo.close();
+        return;
+    }
+
+    cout << "\n+================================================================================+" << endl;
+    cout << "|                             HISTORIAL DE APUESTAS                              |" << endl;
+    cout << "+================================================================================+" << endl;
+    cout << left << setw(7) << "Ronda"
+         << setw(16) << "Jugador"
+         << setw(21) << "Juego"
+         << right << setw(9) << "Apuesta"
+         << "  " << left << setw(10) << "Resultado"
+         << right << setw(8) << "Pago"
+         << setw(11) << "Saldo" << endl;
+    cout << "----------------------------------------------------------------------------------" << endl;
+
+    int registros = 0;
+
+    while(getline(archivo, linea)) {
+        if(linea.empty()) continue;
+
+        stringstream datos(linea);
+        string rondaTxt, jugador, juego, apuestaTxt, resultado, pagoTxt, saldoTxt;
+
+        getline(datos, rondaTxt, ';');
+        getline(datos, jugador, ';');
+        getline(datos, juego, ';');
+        getline(datos, apuestaTxt, ';');
+        getline(datos, resultado, ';');
+        getline(datos, pagoTxt, ';');
+        getline(datos, saldoTxt, ';');
+
+        cout << left << setw(7) << rondaTxt
+             << setw(16) << jugador
+             << setw(21) << juego
+             << right << setw(9) << apuestaTxt
+             << "  " << left << setw(10) << resultado
+             << right << setw(8) << pagoTxt
+             << setw(11) << saldoTxt << endl;
+
+        registros++;
+    }
+
+    archivo.close();
+
+    if(registros == 0) {
+        cout << "Aun no se han registrado apuestas en la partida actual." << endl;
+    }
+    cout << "----------------------------------------------------------------------------------" << endl;
+}
+
+// Guarda la ronda actual, el turno y los datos de cada jugador
+// en 'Registros/partida.txt' usando unicamente fstream y sstream
 bool guardarPartida(int ronda,
+                    int turno,
                     const vector<string> &nombres,
                     const vector<string> &contrasenas,
                     const vector<int> &saldos,
                     const vector<bool> &estado) {
 
-    ofstream archivo("historial/partida.txt");
+    ofstream archivo("Registros/partida.txt");
 
     if(!archivo.is_open()) {
-        cout << "Error: no se pudo guardar en 'historial/partida.txt'. "
-             << "Verifica que la carpeta 'historial' exista." << endl;
+        cout << "Error: no se pudo guardar en 'Registros/partida.txt'. "
+             << "Verifica que la carpeta 'Registros' exista." << endl;
         return false;
     }
 
     stringstream buffer;
 
     buffer << "RONDA;" << ronda << "\n";
+    buffer << "TURNO;" << turno << "\n";
     buffer << "JUGADORES;" << nombres.size() << "\n";
 
     for(size_t i = 0; i < nombres.size(); i++) {
@@ -84,15 +196,16 @@ bool guardarPartida(int ronda,
     return true;
 }
 
-// Lee los datos de la partida guardada desde 'historial/partida.txt'
+// Lee los datos de la partida guardada desde 'Registros/partida.txt'
 // Devuelve true si la lectura fue exitosa
 bool cargarPartida(int &ronda,
+                   int &turno,
                    vector<string> &nombres,
                    vector<string> &contrasenas,
                    vector<int> &saldos,
                    vector<bool> &estado) {
 
-    ifstream archivo("historial/partida.txt");
+    ifstream archivo("Registros/partida.txt");
 
     if(!archivo.is_open()) {
         return false;
@@ -112,6 +225,13 @@ bool cargarPartida(int &ronda,
     getline(ssRonda, etiqueta, ';');
     getline(ssRonda, valorTexto, ';');
     if(etiqueta != "RONDA" || !(stringstream(valorTexto) >> ronda)) return false;
+
+    // Leer turno
+    if(!getline(archivo, linea)) return false;
+    stringstream ssTurno(linea);
+    getline(ssTurno, etiqueta, ';');
+    getline(ssTurno, valorTexto, ';');
+    if(etiqueta != "TURNO" || !(stringstream(valorTexto) >> turno)) return false;
 
     // Leer cantidad de jugadores
     if(!getline(archivo, linea)) return false;
@@ -206,7 +326,9 @@ int avanzarCarrera(vector<int> &posiciones, vector<int> &avanceMin,
 
 
 // Juego de carrera de caballos
-int jugarCarreraCaballos(int &saldo) {
+int jugarCarreraCaballos(int &saldo, int &apuestaRealizada) {
+
+    apuestaRealizada = 0;
 
     vector<string> caballos;
     vector<int> cuotas;
@@ -273,9 +395,10 @@ int jugarCarreraCaballos(int &saldo) {
     cout << "--------------------------------------------" << endl;
 
     for(size_t i = 0; i < caballos.size(); i++) {
+        string cuotaTexto = "x" + to_string(cuotas[i]);
         cout << left << setw(5) << i + 1
              << setw(20) << caballos[i]
-             << right << setw(9) << "x" << cuotas[i] << endl;
+             << right << setw(12) << cuotaTexto << endl;
     }
     cout << "--------------------------------------------" << endl;
 
@@ -309,6 +432,8 @@ int jugarCarreraCaballos(int &saldo) {
         }
 
     } while(!valido);
+
+    apuestaRealizada = apuesta;
 
 
     // Preparar la carrera
@@ -463,7 +588,9 @@ void mostrarMano(string titulo, const vector<int> &mano, bool ocultarSegunda) {
 // Juego de blackjack
 // Pide la apuesta, descuenta el saldo y devuelve el pago total (0 si pierde)
 // Victoria paga 1:1 (apuesta x 2), blackjack natural paga 3:2, empate devuelve la apuesta
-int jugarBlackjack(int &saldo) {
+int jugarBlackjack(int &saldo, int &apuestaRealizada) {
+
+    apuestaRealizada = 0;
 
     cout << "\n+==========================================+" << endl;
     cout << "|                 BLACKJACK                |" << endl;
@@ -486,6 +613,8 @@ int jugarBlackjack(int &saldo) {
         }
 
     } while(!valido);
+
+    apuestaRealizada = apuesta;
 
     // Preparar y barajar la baraja
     vector<int> mazo = crearMazo();
@@ -701,7 +830,9 @@ void mostrarTablero(int tablero[3][12], const vector<int> &rojos, int ganador) {
 
 // Juego de ruleta europea (0 a 36)
 // Pide la apuesta, descuenta el saldo y devuelve el pago total (0 si pierde)
-int jugarRuleta(int &saldo) {
+int jugarRuleta(int &saldo, int &apuestaRealizada) {
+
+    apuestaRealizada = 0;
 
     // Matriz 3x12 con los numeros del 1 al 36
     int tablero[3][12];
@@ -833,6 +964,8 @@ int jugarRuleta(int &saldo) {
 
     } while(!valido);
 
+    apuestaRealizada = apuesta;
+
     // Giro aleatorio (0 a 36)
     cout << "\nLa bola gira..." << endl;
     pausar(2500);
@@ -882,7 +1015,9 @@ int jugarRuleta(int &saldo) {
 
 // DADOS
 
-int jugarDados(int &saldo) {
+int jugarDados(int &saldo, int &apuestaRealizada) {
+
+    apuestaRealizada = 0;
 
     // Dados
     vector<int> dados = {1, 2, 3, 4, 5, 6}; // caras
@@ -1058,6 +1193,8 @@ int jugarDados(int &saldo) {
 
     } while(!valido);
 
+    apuestaRealizada = apuesta;
+
     cout << "\nLos dados estan rodando..." << endl;
     pausar(2200);
 
@@ -1137,7 +1274,9 @@ int jugarDados(int &saldo) {
 
 // TRAGAMONEDAS
 
-int jugarTragamonedas(int &saldo) {
+int jugarTragamonedas(int &saldo, int &apuestaRealizada) {
+
+    apuestaRealizada = 0;
 
     vector<string> simbolos;
     vector<int> multiplicadores;
@@ -1207,6 +1346,8 @@ int jugarTragamonedas(int &saldo) {
         }
 
     } while(!valido);
+
+    apuestaRealizada = apuesta;
 
     // matriz 3 x 3 y aleatoriedad
     string maquina[3][3];
@@ -1344,6 +1485,7 @@ int jugarTragamonedas(int &saldo) {
 
 // Ciclo principal de rondas y turnos de una partida (nueva o cargada)
 void ejecutarPartida(int &ronda,
+                     int turnoInicial,
                      vector<string> &nombres,
                      vector<string> &contrasenas,
                      vector<int> &saldos,
@@ -1355,14 +1497,15 @@ void ejecutarPartida(int &ronda,
 
     while(partida) {
 
-        cout << "\n==================================" << endl;
-        cout << "             RONDA " << ronda << endl;
-        cout << "==================================" << endl;
+        cout << "\n==========================================" << endl;
+        cout << "  RONDA " << ronda << " de " << MAX_RONDAS
+             << "  |  Meta: " << META_CREDITOS << " creditos" << endl;
+        cout << "==========================================" << endl;
         pausar(900);
 
 
-        // Turno de cada jugador
-        for(int i = 0; i < cantidad; i++) {
+        // Turno de cada jugador (todos completan su turno antes de cerrar la ronda)
+        for(int i = turnoInicial; i < cantidad; i++) {
 
             if(estado[i]) {
 
@@ -1374,68 +1517,137 @@ void ejecutarPartida(int &ronda,
                     continue;
                 }
 
-                int opcionJuego;
-                int premio = 0;
+                bool turnoTerminado = false;
 
-                cout << "\n+------------------------------------------+" << endl;
-                cout << "| TURNO DE: " << left << setw(31) << nombres[i] << "|" << endl;
-                cout << "+------------------------------------------+" << endl;
-                cout << "Saldo actual: " << saldos[i] << " creditos" << endl;
+                while(!turnoTerminado) {
 
-                do {
-                    cout << "\n1. Blackjack" << endl;
-                    cout << "2. Ruleta" << endl;
-                    cout << "3. Carrera de caballos" << endl;
-                    cout << "4. Dados" << endl;
-                    cout << "5. Tragamonedas" << endl;
-                    cout << "6. Salir de la partida" << endl;
-                    cout << "Selecciona un juego: ";
+                    int opcionJuego;
+                    int premio = 0;
+                    int apuestaRealizada = 0;
+                    string nombreJuego = "";
 
-                    opcionJuego = leerEntero();
+                    cout << "\n+------------------------------------------+" << endl;
+                    cout << "| TURNO DE: " << left << setw(31) << nombres[i] << "|" << endl;
+                    cout << "+------------------------------------------+" << endl;
+                    cout << "Saldo actual: " << saldos[i] << " creditos" << endl;
 
-                    if(opcionJuego < 1 || opcionJuego > 6) {
-                        cout << "Opcion no valida. Intenta nuevamente." << endl;
+                    do {
+                        cout << "\n1. Blackjack" << endl;
+                        cout << "2. Ruleta" << endl;
+                        cout << "3. Carrera de caballos" << endl;
+                        cout << "4. Dados" << endl;
+                        cout << "5. Tragamonedas" << endl;
+                        cout << "6. Guardar partida" << endl;
+                        cout << "7. Salir de la partida" << endl;
+                        cout << "Selecciona una opcion: ";
+
+                        opcionJuego = leerEntero();
+
+                        if(opcionJuego < 1 || opcionJuego > 7) {
+                            cout << "Opcion no valida. Intenta nuevamente." << endl;
+                        }
+                    } while(opcionJuego < 1 || opcionJuego > 7);
+
+                    // Seleccionar el juego o accion
+                    switch(opcionJuego) {
+
+                        case 1:
+                            nombreJuego = "Blackjack";
+                            premio = jugarBlackjack(saldos[i], apuestaRealizada);
+                            turnoTerminado = true;
+                            break;
+
+                        case 2:
+                            nombreJuego = "Ruleta";
+                            premio = jugarRuleta(saldos[i], apuestaRealizada);
+                            turnoTerminado = true;
+                            break;
+
+                        case 3:
+                            nombreJuego = "Carrera de caballos";
+                            premio = jugarCarreraCaballos(saldos[i], apuestaRealizada);
+                            turnoTerminado = true;
+                            break;
+
+                        case 4:
+                            nombreJuego = "Dados";
+                            premio = jugarDados(saldos[i], apuestaRealizada);
+                            turnoTerminado = true;
+                            break;
+
+                        case 5:
+                            nombreJuego = "Tragamonedas";
+                            premio = jugarTragamonedas(saldos[i], apuestaRealizada);
+                            turnoTerminado = true;
+                            break;
+
+                        case 6: {
+                            // Preguntar a cada jugador activo si desea guardar y retomar despues
+                            bool todosAceptan = true;
+
+                            cout << "\n--- CONFIRMACION PARA GUARDAR Y SALIR ---" << endl;
+                            for(int j = 0; j < cantidad; j++) {
+                                if(estado[j] && saldos[j] > 0) {
+                                    char resp;
+                                    cout << nombres[j] << ", deseas guardar y retomar la partida despues? (s/n): ";
+                                    cin >> resp;
+
+                                    if(resp != 's' && resp != 'S') {
+                                        todosAceptan = false;
+                                    }
+                                }
+                            }
+
+                            if(todosAceptan) {
+                                if(guardarPartida(ronda, i, nombres, contrasenas, saldos, estado)) {
+                                    cout << "\nPartida guardada en 'Registros/partida.txt'." << endl;
+                                }
+                                cout << "Regresando al menu principal..." << endl;
+                                pausar(1500);
+                                return;
+                            }
+                            else {
+                                cout << "\nNo todos los jugadores aceptaron salir. La partida continua." << endl;
+                                pausar(1200);
+                            }
+                            break;
+                        }
+
+                        case 7:
+                            estado[i] = false;
+                            cout << nombres[i]
+                                 << " ha salido de la partida." << endl;
+                            turnoTerminado = true;
+                            break;
+
+                        default:
+                            cout << "Opcion no valida." << endl;
                     }
-                } while(opcionJuego < 1 || opcionJuego > 6);
 
-                // Seleccionar el juego
-                switch(opcionJuego) {
+                    // Si se jugo una apuesta, sumar premio y registrar en el historial
+                    if(turnoTerminado && apuestaRealizada > 0) {
+                        saldos[i] += premio;
 
-                    case 1:
-                        premio = jugarBlackjack(saldos[i]);
-                        break;
+                        string resultadoTxt = "Perdio";
+                        if(premio > apuestaRealizada) {
+                            resultadoTxt = "Gano";
+                        }
+                        else if(premio == apuestaRealizada) {
+                            resultadoTxt = "Empate";
+                        }
 
-                    case 2:
-                        premio = jugarRuleta(saldos[i]);
-                        break;
-
-                    case 3:
-                        premio = jugarCarreraCaballos(saldos[i]);
-                        break;
-
-                    case 4:
-                        premio = jugarDados(saldos[i]);
-                        break;
-
-                    case 5:
-                        premio = jugarTragamonedas(saldos[i]);
-                        break;
-
-                    case 6:
-                        estado[i] = false;
-                        cout << nombres[i]
-                             << " ha salido de la partida." << endl;
-                        break;
-
-                    default:
-                        cout << "Opcion no valida." << endl;
+                        registrarHistorial(ronda, nombres[i], nombreJuego,
+                                           apuestaRealizada, resultadoTxt,
+                                           premio, saldos[i]);
+                    }
                 }
 
-                // Agregar el premio al saldo
-                saldos[i] += premio;
                 pausar(2200);
             }
         }
+
+        // A partir de la siguiente ronda todos empiezan desde el jugador 0
+        turnoInicial = 0;
 
 
         // Mostrar los saldos al terminar la ronda
@@ -1455,15 +1667,28 @@ void ejecutarPartida(int &ronda,
         pausar(2000);
 
 
-        // Revisar cuantos jugadores siguen activos
+        // Revisar cuantos jugadores siguen activos y quienes alcanzaron la meta
         int activos = 0;
         int ganador = -1;
+        int maxSaldoMeta = -1;
+        vector<string> ganadoresMeta;
 
         for(int i = 0; i < cantidad; i++) {
 
             if(estado[i] && saldos[i] > 0) {
                 activos++;
                 ganador = i;
+
+                if(saldos[i] >= META_CREDITOS) {
+                    if(saldos[i] > maxSaldoMeta) {
+                        maxSaldoMeta = saldos[i];
+                        ganadoresMeta.clear();
+                        ganadoresMeta.push_back(nombres[i]);
+                    }
+                    else if(saldos[i] == maxSaldoMeta) {
+                        ganadoresMeta.push_back(nombres[i]);
+                    }
+                }
             }
             else if(estado[i] && saldos[i] <= 0) {
                 estado[i] = false;
@@ -1471,8 +1696,28 @@ void ejecutarPartida(int &ronda,
         }
 
 
-        // Revisar si ya termino la partida
-        if(activos == 0) {
+        // Revisar condiciones de finalizacion al cierre de la ronda
+        if(!ganadoresMeta.empty()) {
+
+            cout << "\nMeta alcanzada!" << endl;
+
+            if(ganadoresMeta.size() == 1) {
+                cout << "Ganador: " << ganadoresMeta[0]
+                     << " (alcanzo " << META_CREDITOS << " creditos)." << endl;
+                cout << "Saldo final: " << maxSaldoMeta << endl;
+            }
+            else {
+                cout << "Empate en la meta con " << maxSaldoMeta << " creditos entre: ";
+                for(size_t i = 0; i < ganadoresMeta.size(); i++) {
+                    if(i > 0) cout << ", ";
+                    cout << ganadoresMeta[i];
+                }
+                cout << "." << endl;
+            }
+
+            partida = false;
+        }
+        else if(activos == 0) {
 
             cout << "\nLa partida ha terminado." << endl;
             cout << "No quedan jugadores activos." << endl;
@@ -1487,9 +1732,44 @@ void ejecutarPartida(int &ronda,
 
             partida = false;
         }
+        else if(ronda >= MAX_RONDAS) {
+
+            cout << "\nSe alcanzo el limite de " << MAX_RONDAS << " rondas!" << endl;
+
+            int maxSaldo = -1;
+            vector<string> lideres;
+
+            for(int i = 0; i < cantidad; i++) {
+                if(estado[i] && saldos[i] > 0) {
+                    if(saldos[i] > maxSaldo) {
+                        maxSaldo = saldos[i];
+                        lideres.clear();
+                        lideres.push_back(nombres[i]);
+                    }
+                    else if(saldos[i] == maxSaldo) {
+                        lideres.push_back(nombres[i]);
+                    }
+                }
+            }
+
+            if(lideres.size() == 1) {
+                cout << "Ganador por mayor saldo: " << lideres[0] << endl;
+                cout << "Saldo final: " << maxSaldo << endl;
+            }
+            else if(lideres.size() > 1) {
+                cout << "Empate en el primer lugar con " << maxSaldo << " creditos entre: ";
+                for(size_t i = 0; i < lideres.size(); i++) {
+                    if(i > 0) cout << ", ";
+                    cout << lideres[i];
+                }
+                cout << "." << endl;
+            }
+
+            partida = false;
+        }
 
         ronda++;
-        guardarPartida(ronda, nombres, contrasenas, saldos, estado);
+        guardarPartida(ronda, 0, nombres, contrasenas, saldos, estado);
     }
 }
 
@@ -1603,19 +1883,24 @@ int main() {
                          << right << setw(15) << saldos[i] << endl;
                 }
 
-                cout << "\nLos datos son correctos? (s/n): ";
+                cout << "\nReglas: gana el primero en llegar a " << META_CREDITOS
+                     << " creditos o quien lidere al completar " << MAX_RONDAS << " rondas." << endl;
+                cout << "Los datos son correctos? (s/n): ";
                 cin >> confirmar;
 
             } while(confirmar != 's' && confirmar != 'S');
 
             int ronda = 1;
 
-            if(guardarPartida(ronda, nombres, contrasenas, saldos, estado)) {
-                cout << "\nPartida guardada en 'historial/partida.txt'." << endl;
+            // Reiniciar historial de apuestas y guardar estado inicial
+            reiniciarHistorial();
+
+            if(guardarPartida(ronda, 0, nombres, contrasenas, saldos, estado)) {
+                cout << "\nPartida guardada en 'Registros/partida.txt'." << endl;
             }
             pausar(1200);
 
-            ejecutarPartida(ronda, nombres, contrasenas, saldos, estado);
+            ejecutarPartida(ronda, 0, nombres, contrasenas, saldos, estado);
         }
 
 
@@ -1623,26 +1908,32 @@ int main() {
         else if(opcion == 2) {
 
             int ronda = 1;
+            int turno = 0;
             vector<string> nombres;
             vector<string> contrasenas;
             vector<int> saldos;
             vector<bool> estado;
 
-            if(!cargarPartida(ronda, nombres, contrasenas, saldos, estado)) {
-                cout << "\nNo se encontro ninguna partida guardada en 'historial/partida.txt'." << endl;
+            if(!cargarPartida(ronda, turno, nombres, contrasenas, saldos, estado)) {
+                cout << "\nNo se encontro ninguna partida guardada en 'Registros/partida.txt'." << endl;
                 pausar(1200);
                 continue;
             }
 
             // Verificar cuantos jugadores activos quedan en la partida guardada
             int activos = 0;
+            bool metaAlcanzada = false;
+
             for(size_t i = 0; i < nombres.size(); i++) {
                 if(estado[i] && saldos[i] > 0) {
                     activos++;
                 }
+                if(saldos[i] >= META_CREDITOS) {
+                    metaAlcanzada = true;
+                }
             }
 
-            if(activos == 0 || (activos == 1 && nombres.size() > 1)) {
+            if(activos == 0 || (activos == 1 && nombres.size() > 1) || metaAlcanzada || ronda > MAX_RONDAS) {
                 cout << "\nLa partida guardada ya ha finalizado. Inicia una nueva partida." << endl;
                 pausar(1200);
                 continue;
@@ -1651,7 +1942,7 @@ int main() {
             cout << "\n+==========================================+" << endl;
             cout << "|         REANUDAR PARTIDA GUARDADA        |" << endl;
             cout << "+==========================================+" << endl;
-            cout << "Ronda guardada: " << ronda
+            cout << "Ronda guardada: " << ronda << " de " << MAX_RONDAS
                  << " | Jugadores activos: " << activos << endl;
             cout << "Cada jugador activo debe ingresar su usuario y contrasena." << endl;
 
@@ -1716,13 +2007,13 @@ int main() {
             if(!cancelado) {
                 cout << "\nAutenticacion completada. Retomando partida..." << endl;
                 pausar(1300);
-                ejecutarPartida(ronda, nombres, contrasenas, saldos, estado);
+                ejecutarPartida(ronda, turno, nombres, contrasenas, saldos, estado);
             }
         }
 
 
         else if(opcion == 3) {
-            cout << "\nLa consulta del historial aun no esta implementada." << endl;
+            consultarHistorial();
         }
 
         else if(opcion != 4) {

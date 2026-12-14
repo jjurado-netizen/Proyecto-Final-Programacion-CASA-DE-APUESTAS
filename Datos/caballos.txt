@@ -1,4 +1,4 @@
-Trueno;2;3;6
-Relampago;3;2;5
-Centella;4;2;5
-Tormenta;5;1;5
+Trueno;2;2;7
+Relampago;4;2;6
+Centella;6;3;5
+Tormenta;16;2;5
