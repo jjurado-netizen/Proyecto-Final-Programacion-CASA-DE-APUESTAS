@@ -269,6 +269,51 @@ bool cargarPartida(int &ronda,
 }
 
 
+// Funcion para consultar el historial de la partida guardada
+void consultarHistorial() {
+
+    int ronda = 1;
+
+    vector<string> nombres;
+    vector<string> contrasenas;
+    vector<int> saldos;
+    vector<bool> estado;
+
+    // Cargar los datos del archivo
+    if(!cargarPartida(ronda, nombres, contrasenas, saldos, estado)) {
+
+        cout << "\nNo se encontro ningun historial de partida." << endl;
+        pausar(1500);
+        return;
+    }
+
+    // Mostrar la informacion guardada
+    cout << "\n+=================================================+" << endl;
+    cout << "|              HISTORIAL DE PARTIDA               |" << endl;
+    cout << "+=================================================+" << endl;
+
+    cout << "\nRonda guardada: " << ronda << endl;
+
+    cout << "\n";
+    cout << left << setw(20) << "Jugador"
+         << right << setw(12) << "Saldo"
+         << setw(15) << "Estado" << endl;
+
+    cout << "-----------------------------------------------" << endl;
+
+    for(size_t i = 0; i < nombres.size(); i++) {
+
+        cout << left << setw(20) << nombres[i]
+             << right << setw(12) << saldos[i]
+             << setw(15) << (estado[i] ? "ACTIVO" : "INACTIVO")
+             << endl;
+    }
+
+    cout << "-----------------------------------------------" << endl;
+
+    pausar(3000);
+}
+
 // Funcion recursiva para avanzar los caballos
 int avanzarCarrera(vector<int> &posiciones, vector<int> &avanceMin,
                    vector<int> &avanceMax, vector<string> &caballos,
