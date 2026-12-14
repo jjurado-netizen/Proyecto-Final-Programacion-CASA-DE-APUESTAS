@@ -58,7 +58,7 @@ bool guardarPartida(int ronda,
                     const vector<int> &saldos,
                     const vector<bool> &estado) {
 
-    ofstream archivo("historial/partida.txt");
+    ofstream archivo("Registros/partida.txt");
 
     if(!archivo.is_open()) {
         cout << "Error: no se pudo guardar en 'historial/partida.txt'. "
@@ -92,7 +92,7 @@ bool cargarPartida(int &ronda,
                    vector<int> &saldos,
                    vector<bool> &estado) {
 
-    ifstream archivo("historial/partida.txt");
+    ifstream archivo("Registros/partida.txt");
 
     if(!archivo.is_open()) {
         return false;
@@ -148,6 +148,51 @@ bool cargarPartida(int &ronda,
     return (int)nombres.size() == cantidadEsperada;
 }
 
+
+// Funcion para consultar el historial de la partida guardada
+void consultarHistorial() {
+
+    int ronda = 1;
+
+    vector<string> nombres;
+    vector<string> contrasenas;
+    vector<int> saldos;
+    vector<bool> estado;
+
+    // Cargar los datos del archivo
+    if(!cargarPartida(ronda, nombres, contrasenas, saldos, estado)) {
+
+        cout << "\nNo se encontro ningun historial de partida." << endl;
+        pausar(1500);
+        return;
+    }
+
+    // Mostrar la informacion guardada
+    cout << "\n+=================================================+" << endl;
+    cout << "|              HISTORIAL DE PARTIDA               |" << endl;
+    cout << "+=================================================+" << endl;
+
+    cout << "\nRonda guardada: " << ronda << endl;
+
+    cout << "\n";
+    cout << left << setw(20) << "Jugador"
+         << right << setw(12) << "Saldo"
+         << setw(15) << "Estado" << endl;
+
+    cout << "-----------------------------------------------" << endl;
+
+    for(size_t i = 0; i < nombres.size(); i++) {
+
+        cout << left << setw(20) << nombres[i]
+             << right << setw(12) << saldos[i]
+             << setw(15) << (estado[i] ? "ACTIVO" : "INACTIVO")
+             << endl;
+    }
+
+    cout << "-----------------------------------------------" << endl;
+
+    pausar(3000);
+}
 
 // Funcion recursiva para avanzar los caballos
 int avanzarCarrera(vector<int> &posiciones, vector<int> &avanceMin,
@@ -1722,7 +1767,7 @@ int main() {
 
 
         else if(opcion == 3) {
-            cout << "\nLa consulta del historial aun no esta implementada." << endl;
+            consultarHistorial();
         }
 
         else if(opcion != 4) {
