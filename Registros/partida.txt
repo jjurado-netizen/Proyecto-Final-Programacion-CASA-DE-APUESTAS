@@ -1,5 +1,5 @@
-RONDA;2
-TURNO;0
+RONDA;1
+TURNO;1
 JUGADORES;2
-paco;paco;0;INACTIVO
-pedro;pedro;0;INACTIVO
+paco;paco;900;ACTIVO
+pedro;pedro;1000;ACTIVO

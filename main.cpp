@@ -16,7 +16,7 @@ const int META_CREDITOS = 3000;
 const int MAX_RONDAS = 10;
 
 
-//zona de definicion de funciones (juegos)
+// Zona de definicion de funciones
 
 // Pausa la ejecucion durante la cantidad de milisegundos indicada
 void pausar(int milisegundos) {
@@ -269,50 +269,7 @@ bool cargarPartida(int &ronda,
 }
 
 
-// Funcion para consultar el historial de la partida guardada
-void consultarHistorial() {
-
-    int ronda = 1;
-
-    vector<string> nombres;
-    vector<string> contrasenas;
-    vector<int> saldos;
-    vector<bool> estado;
-
-    // Cargar los datos del archivo
-    if(!cargarPartida(ronda, nombres, contrasenas, saldos, estado)) {
-
-        cout << "\nNo se encontro ningun historial de partida." << endl;
-        pausar(1500);
-        return;
-    }
-
-    // Mostrar la informacion guardada
-    cout << "\n+=================================================+" << endl;
-    cout << "|              HISTORIAL DE PARTIDA               |" << endl;
-    cout << "+=================================================+" << endl;
-
-    cout << "\nRonda guardada: " << ronda << endl;
-
-    cout << "\n";
-    cout << left << setw(20) << "Jugador"
-         << right << setw(12) << "Saldo"
-         << setw(15) << "Estado" << endl;
-
-    cout << "-----------------------------------------------" << endl;
-
-    for(size_t i = 0; i < nombres.size(); i++) {
-
-        cout << left << setw(20) << nombres[i]
-             << right << setw(12) << saldos[i]
-             << setw(15) << (estado[i] ? "ACTIVO" : "INACTIVO")
-             << endl;
-    }
-
-    cout << "-----------------------------------------------" << endl;
-
-    pausar(3000);
-}
+// CARRERA DE CABALLOS
 
 // Funcion recursiva para avanzar los caballos
 int avanzarCarrera(vector<int> &posiciones, vector<int> &avanceMin,
@@ -368,7 +325,6 @@ int avanzarCarrera(vector<int> &posiciones, vector<int> &avanceMin,
     return avanzarCarrera(posiciones, avanceMin, avanceMax,
                           caballos, meta, ronda + 1);
 }
-
 
 // Juego de carrera de caballos
 int jugarCarreraCaballos(int &saldo, int &apuestaRealizada) {
@@ -519,7 +475,7 @@ int jugarCarreraCaballos(int &saldo, int &apuestaRealizada) {
 }
 
 
-//  BLACKJACK
+// BLACKJACK
 
 // Crea la baraja de 52 cartas: 4 palos x 13 valores (numeros del 0 al 51)
 // carta / 13 = palo, carta % 13 = valor
@@ -799,7 +755,7 @@ int jugarBlackjack(int &saldo, int &apuestaRealizada) {
 }
 
 
-//RULETA EUROPEA
+// RULETA EUROPEA
 
 // Devuelve el color de un numero: "verde", "rojo" o "negro"
 string colorRuleta(int numero, const vector<int> &rojos) {
@@ -837,10 +793,12 @@ int cuotaRuleta(string tipo, string valor, int cuotaDefecto) {
 
         if(datos >> cuota && juego == "Ruleta" && tipoLinea == tipo &&
            (valorLinea == valor || valorLinea == "*")) {
+            archivo.close();
             return cuota;
         }
     }
 
+    archivo.close();
     return cuotaDefecto;
 }
 
